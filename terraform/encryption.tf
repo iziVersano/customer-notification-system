@@ -53,7 +53,7 @@ resource "aws_kms_key" "sns_alerts" {
         Resource  = "*"
         Condition = {
           StringEquals = {
-            "aws:SourceAccount" = var.aws_account_id
+            "aws:SourceAccount"                      = var.aws_account_id
             "kms:EncryptionContext:aws:sns:topicArn" = "arn:aws:sns:${var.aws_region}:${var.aws_account_id}:alerts"
           }
           ArnEquals = {
