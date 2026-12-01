@@ -6,7 +6,8 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
-    "types": ["aws-lambda"]
+    "types": ["aws-lambda", "node"],
+    "allowImportingTsExtensions": true
   },
   "include": ["src"]
 }
