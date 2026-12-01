@@ -20,7 +20,7 @@ beforeEach(() => {
 afterEach(() => mock.restoreAll())
 
 test('a good event is processed and not returned to the queue', async () => {
-  const body = JSON.stringify({ type: 'order.shipped', orderId: 'A-2001', email: 'anna@example.com' })
+  const body = JSON.stringify({ type: 'order.shipped', orderId: 'A-2001', customerId: 'C-1001' })
   const result = await run([record('m1', body)])
   assert.deepEqual(result.batchItemFailures, [])
 })
@@ -37,7 +37,7 @@ test('a body that is not JSON is reported as failed', async () => {
 })
 
 test('only the failing message of a mixed batch goes back to the queue', async () => {
-  const good = JSON.stringify({ type: 'order.shipped', orderId: 'A-2001', email: 'anna@example.com' })
+  const good = JSON.stringify({ type: 'order.shipped', orderId: 'A-2001', customerId: 'C-1001' })
   const bad = JSON.stringify({ type: 'order.shipped', orderId: 'A-2002' })
   const result = await run([record('ok', good), record('broken', bad)])
   assert.deepEqual(result.batchItemFailures, [{ itemIdentifier: 'broken' }])
