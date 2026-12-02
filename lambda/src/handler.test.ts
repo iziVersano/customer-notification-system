@@ -36,6 +36,17 @@ test('a body that is not JSON is reported as failed', async () => {
   assert.deepEqual(result.batchItemFailures, [{ itemIdentifier: 'm3' }])
 })
 
+test('a body that is JSON but not an object is reported as failed', async () => {
+  const result = await run([record('m4', 'null'), record('m5', '["order.shipped"]')])
+  assert.deepEqual(result.batchItemFailures, [{ itemIdentifier: 'm4' }, { itemIdentifier: 'm5' }])
+})
+
+test('an event with a field that is not a string is reported as failed', async () => {
+  const body = JSON.stringify({ type: 'order.shipped', orderId: 2001, customerId: 'C-1001' })
+  const result = await run([record('m6', body)])
+  assert.deepEqual(result.batchItemFailures, [{ itemIdentifier: 'm6' }])
+})
+
 test('only the failing message of a mixed batch goes back to the queue', async () => {
   const good = JSON.stringify({ type: 'order.shipped', orderId: 'A-2001', customerId: 'C-1001' })
   const bad = JSON.stringify({ type: 'order.shipped', orderId: 'A-2002' })

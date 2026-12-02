@@ -8,11 +8,18 @@ interface CustomerEvent {
 }
 
 function parse(body: string): CustomerEvent {
-  const event = JSON.parse(body) as Partial<CustomerEvent>
-  if (!event.type || !event.orderId || !event.customerId) {
+  const event: unknown = JSON.parse(body)
+  if (typeof event !== 'object' || event === null || Array.isArray(event)) {
+    throw new Error('event must be a JSON object')
+  }
+  const { type, orderId, customerId } = event as Record<string, unknown>
+  if (!type || !orderId || !customerId) {
     throw new Error('event needs type, orderId and customerId')
   }
-  return event as CustomerEvent
+  if (typeof type !== 'string' || typeof orderId !== 'string' || typeof customerId !== 'string') {
+    throw new Error('type, orderId and customerId must be strings')
+  }
+  return { type, orderId, customerId }
 }
 
 // Only the messages that fail go back to the queue; the rest of the batch is deleted.
