@@ -29,13 +29,24 @@ NotifyNow's app sends every notification itself. One broken channel can break an
 
 ## What's in the repo
 
-| Folder | Content |
-|---|---|
-| `terraform/` | All AWS resources |
-| `lambda/` | The Lambda code (`src/handler.ts`) |
-| `demo-ui/` | A small React page and Python server that play the shop app |
-| `presentation/` | Slides and demo script |
-| `architecture/`, `requirements/`, `notifications/`, `reliability/`, `monitoring/`, `security/`, `cost/`, `tests/` | Design docs and test results |
+```
+customer-notification-system/
+├── demo-ui/              web demo: plays the shop app
+│   ├── server.py         Python server on localhost:8790
+│   └── frontend/         React + TypeScript page
+├── lambda/               Lambda that reads the queue (src/handler.ts + tests)
+├── terraform/            all AWS resources (SNS, SQS, DLQ, Lambda, alarm, budget)
+├── presentation/         slides and demo script
+├── architecture/         diagram, options and decisions
+├── requirements/         business and technical requirements
+├── notifications/        SNS and SQS design
+├── reliability/          retries, dead-letter queue, failure scenarios
+├── monitoring/           CloudWatch logs and alarm
+├── security/             IAM design
+├── cost/                 cost analysis
+├── tests/                test results
+└── .github/workflows/    Terraform, Lambda build and test checks
+```
 
 ## Demo UI
 
@@ -51,51 +62,9 @@ React page → server.py → aws sns publish → SNS → email + SQS → Lambda 
 - `server.py`: a small Python server on `localhost:8790`. It runs the AWS CLI for each button, and refuses to start if the profile points to the wrong account.
 - Lambda never calls the page. The page asks the server, and the server reads the Lambda logs, the dead-letter queue and the alarm state.
 
-## Run it
+## Run the demo
 
-**You need:** an AWS account, the AWS CLI with a profile for it, Terraform 1.14+, Node 22+ and Python 3. Region: `eu-central-1`.
-
-In every terminal you use, first set your profile and account:
-
-```bash
-export AWS_PROFILE=your-aws-profile
-export AWS_ACCOUNT_ID=123456789012
-export AWS_REGION=eu-central-1
-```
-
-### 1. Build the Lambda
-
-```bash
-cd lambda
-npm ci
-npm run build
-cd ..
-```
-
-### 2. Create the AWS resources
-
-```bash
-cd terraform
-cp example.tfvars terraform.tfvars
-```
-
-Edit `terraform.tfvars`:
-
-```hcl
-notification_email = "you@example.com"
-aws_profile        = "your-aws-profile"
-aws_account_id     = "123456789012"
-```
-
-```bash
-terraform init
-terraform apply
-cd ..
-```
-
-AWS emails you 2 confirmation links (events and alarm). Click both, or no email arrives.
-
-### 3. Start the demo page
+The AWS resources come from `terraform/` (`terraform apply`, after building the Lambda in `lambda/`). Once they exist, start the web demo:
 
 ```bash
 cd demo-ui/frontend
@@ -105,33 +74,11 @@ cd ..
 python3 server.py
 ```
 
-Open http://localhost:8790. The page has two orders:
+Open http://localhost:8790. It uses your AWS CLI profile (`AWS_PROFILE`, `AWS_ACCOUNT_ID`).
 
-- **A-2001, Ship order:** a good event. Both dots turn green, and the email arrives.
-- **A-2002, Ship order:** a broken event with no customer ID. Lambda fails 3 times, the message lands in the dead-letter queue, and the alarm emails you after about 5 minutes.
-- **Reset demo, Delete:** empties the dead-letter queue, so the alarm can fire again.
-
-### Or test with the CLI only
-
-Replace `<topic-arn>` with the `customer_events_topic_arn` that `terraform output` prints.
-
-```bash
-# Good event: email + Lambda log
-aws sns publish --topic-arn <topic-arn> --message '{"type":"order.shipped","orderId":"A-2001","customerId":"C-2001"}'
-
-# Broken event (no customerId): 3 tries, dead-letter queue, alarm email after about 5 minutes
-aws sns publish --topic-arn <topic-arn> --message '{"type":"order.shipped","orderId":"A-2002"}'
-
-# See the Lambda log
-aws logs tail /aws/lambda/notification-lambda --since 10m
-```
-
-### Clean up
-
-```bash
-cd terraform
-terraform destroy
-```
+- **A-2001, Ship order:** a good event. Both dots turn green and the email arrives.
+- **A-2002, Ship order:** a broken event with no customer ID. Lambda fails 3 times, the message lands in the dead-letter queue, and the alarm emails after about 5 minutes.
+- **Reset demo:** empties the dead-letter queue so the alarm can fire again.
 
 ## Next steps
 
